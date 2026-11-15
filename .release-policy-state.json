@@ -106,9 +106,11 @@
         "upstream": "jnz/INSLIB",
         "upstream_sha": "fd9b2ec8002e5d246907aa4ddbf04f3c2484e79d"
       },
+      "publication": "blocked: no verified downstream publication recipe; existing owner, credential and human gates remain required",
       "published_at": "2026-11-14T16:54:23Z",
+      "result": "success",
       "run_id": "43711541587",
-      "status": "building",
+      "status": "built",
       "tag": "v1.4.3",
       "upstream_sha": "fd9b2ec8002e5d246907aa4ddbf04f3c2484e79d"
     }
