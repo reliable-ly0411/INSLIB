@@ -87,6 +87,30 @@
       "status": "built",
       "tag": "v1.4.2",
       "upstream_sha": "9b69e5fea77f11fbfe6c9b55292442f621d50e1b"
+    },
+    "445436957": {
+      "attempts": 1,
+      "family": "stable",
+      "manifest": {
+        "dependencies": {},
+        "downstream_sha": "d16dcacfcea3bac9a55033d7a643c6e5b04b96e5",
+        "family": "stable",
+        "patch_base": "fd9b2ec8002e5d246907aa4ddbf04f3c2484e79d",
+        "patch_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "publication": "blocked: no verified downstream publication recipe; existing owner, credential and human gates remain required",
+        "published_at": "2026-11-14T16:54:23Z",
+        "release_id": "445436957",
+        "schema": 1,
+        "source_sha": "7f1e1c7f05256972f3263cf43e07f3c2294f7f1b",
+        "tag": "v1.4.3",
+        "upstream": "jnz/INSLIB",
+        "upstream_sha": "fd9b2ec8002e5d246907aa4ddbf04f3c2484e79d"
+      },
+      "published_at": "2026-11-14T16:54:23Z",
+      "run_id": "43711541587",
+      "status": "building",
+      "tag": "v1.4.3",
+      "upstream_sha": "fd9b2ec8002e5d246907aa4ddbf04f3c2484e79d"
     }
   },
   "schema": 1
