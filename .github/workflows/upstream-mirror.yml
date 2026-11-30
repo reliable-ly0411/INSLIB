@@ -1,0 +1,67 @@
+name: Update upstream-main mirror
+
+'on':
+  schedule:
+    - cron: '15 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: inslib-upstream-main-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: >-
+      github.repository == 'reliable-ly0411/INSLIB' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Fast-forward the exact upstream mirror
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          upstream='https://github.com/jnz/INSLIB.git'
+          destination='https://github.com/reliable-ly0411/INSLIB.git'
+          mirror_ref='refs/heads/upstream-main'
+
+          # Work only with Git objects. Never check out or run upstream files.
+          work=$(mktemp -d "${RUNNER_TEMP}/inslib-mirror.XXXXXX")
+          git init --bare --quiet "$work"
+          cd "$work"
+          git config --local core.hooksPath /dev/null
+          git fetch --no-tags --no-recurse-submodules "$upstream" \
+            refs/heads/main:refs/remotes/upstream/main
+          git fetch --no-tags --no-recurse-submodules "$destination" \
+            "$mirror_ref:refs/remotes/destination/upstream-main"
+          target=$(git rev-parse --verify 'refs/remotes/upstream/main^{commit}')
+          previous=$(git rev-parse --verify 'refs/remotes/destination/upstream-main^{commit}')
+
+          if ! git merge-base --is-ancestor "$previous" "$target"; then
+            echo '::error::The mirror has diverged from upstream. No refs were updated.'
+            exit 1
+          fi
+          if [[ "$target" != "$previous" ]]; then
+            authorization=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)
+            printf '::add-mask::%s\n' "$authorization"
+            GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="http.${destination}.extraheader" \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $authorization" \
+              git push --no-follow-tags --recurse-submodules=no "$destination" "$target:$mirror_ref"
+            unset authorization
+          fi
+
+          result=$(git ls-remote --exit-code --refs --heads "$destination" "$mirror_ref")
+          if [[ "$result" != "$target"$'\t'"$mirror_ref" ]]; then
+            echo '::error::Mirror read-back did not match the fetched upstream commit.'
+            exit 1
+          fi
+          printf 'upstream-main: %s -> %s (jnz/INSLIB refs/heads/main)\n' "$previous" "$target"
