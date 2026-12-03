@@ -37,13 +37,20 @@ class WorkflowPolicyTests(unittest.TestCase):
         self.assertLess(report, check)
         self.assertNotRegex(text, r'build-essential[^\n]*\bclang-format\b')
 
-    def test_build_is_conditional_and_manual_sync_defaults_to_sync_only(self):
+    def test_sync_and_release_candidate_are_independent(self):
         text = (ROOT / 'workflows/sync-upstream.yml').read_text()
-        self.assertIn("if: needs.sync.outputs.build == 'true'", text)
-        self.assertIn('default: sync', text)
-        self.assertIn("github.event_name == 'schedule' || inputs.action == 'check-releases'", text)
-        self.assertNotIn('workflow_run:', text)
-        self.assertIn('cancel-in-progress: false', text)
+        self.assertIn('schedule:', text)
+        self.assertIn('workflow_dispatch:', text)
+        for forbidden in ('policy.py prepare', 'release-build.yml', 'workflow_run:', 'check-releases'):
+            self.assertNotIn(forbidden, text)
+
+        build = (ROOT / 'workflows/build-upstream-release.yml').read_text()
+        events = build.split('\non:\n', 1)[1].split('\npermissions:', 1)[0]
+        self.assertEqual(re.findall(r'^  ([A-Za-z_][A-Za-z0-9_-]*):', events, re.M), ['workflow_dispatch'])
+        self.assertIn("if: needs.sync.outputs.build == 'true'", build)
+        self.assertIn('retry_release_id:', build)
+        self.assertNotIn('git fetch', build)
+        self.assertNotIn('gh release', build)
 
     def test_publication_interface_does_not_rebuild_or_publish(self):
         text = (ROOT / 'workflows/promote-release.yml').read_text()
