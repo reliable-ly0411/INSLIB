@@ -86,8 +86,12 @@ def verify():
     if not re.fullmatch(r'[0-9]+', run_id):
         raise ValueError('Candidate run ID must contain digits only')
     run = api(f'repos/{repo}/actions/runs/{run_id}')
-    if run['conclusion'] != 'success' or run['path'] != '.github/workflows/sync-upstream.yml':
-        raise ValueError('Only a successful release-gated sync candidate can be promoted')
+    legacy_run = run['path'] == '.github/workflows/sync-upstream.yml'
+    manual_run = (run['path'] == '.github/workflows/build-upstream-release.yml'
+                  and run.get('event') == 'workflow_dispatch'
+                  and run.get('head_branch') == 'main')
+    if run['conclusion'] != 'success' or not (legacy_run or manual_run):
+        raise ValueError('Expected a successful release candidate from this repository')
     files = artifacts(repo, run_id)
     matches = [a for a in files if a['name'] == 'release-evidence']
     if len(matches) != 1:
